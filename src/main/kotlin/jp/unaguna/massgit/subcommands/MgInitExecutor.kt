@@ -50,11 +50,12 @@ class MgInitExecutor(
         val searchDepth = mgInitOptions.depth?.let { it + 1 } ?: MINIMUM_SEARCH_DEPTH
 
         val gitRepoPathList = lookForGitRepos(maxDepth = searchDepth)
+        // Sort by dirname so that the result does not depend on the traversal order of the file system.
         val repos = gitRepoPathList.map { repoPath ->
             Repo(
                 dirname = conf.massProjectDir.relativize(repoPath).toSlashedString(),
             )
-        }.toList()
+        }.sortedBy { it.dirname }.toList()
 
         // Create .massgit directory
         // Use `createDirectories` instead of `createDirectory`
