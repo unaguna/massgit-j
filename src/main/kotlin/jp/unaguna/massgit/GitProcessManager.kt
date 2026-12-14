@@ -15,6 +15,7 @@ import jp.unaguna.massgit.printfilter.DoNothingFilter
 import jp.unaguna.massgit.printfilter.LineHeadFilter
 import jp.unaguna.massgit.printmanager.PrintManagerThrough
 import jp.unaguna.massgit.summaryprinter.EmptySummaryPrinter
+import jp.unaguna.massgit.summaryprinter.GrepSummaryPrinter
 import jp.unaguna.massgit.summaryprinter.PullSummaryPrinter
 import jp.unaguna.massgit.summaryprinter.RegularSummaryPrinter
 import org.slf4j.LoggerFactory
@@ -258,7 +259,7 @@ class GitProcessGrepManager(
     processExecutor: ProcessExecutor = ProcessExecutor.default(),
 ) : GitProcessRegularManagerAbstract<Unit>(mainArgs, gitConfigurations, processExecutor) {
     override val repSuffix: String = mainArgs.mainOptions.getRepSuffix() ?: REP_SUFFIX_PATH_SEP
-    override val summaryPrinter = EmptySummaryPrinter<Unit>()
+    override val summaryPrinter = GrepSummaryPrinter<Unit>()
     override val exitCodeDecider: ExitCodeDecider<Unit> = GrepExitCodeDecider()
     override val outputAnalyzerFactory = OutputAnalyzerDoNothingFactory<Repo>()
 }

@@ -1,10 +1,13 @@
 package jp.unaguna.massgit
 
 import jp.unaguna.massgit.configfile.Repo
+import jp.unaguna.massgit.summaryprinter.GrepSummaryPrinter
 import jp.unaguna.massgit.testcommon.assertion.assertNotContains
 import jp.unaguna.massgit.testcommon.io.buildStringByPrintStream
 import jp.unaguna.massgit.testcommon.io.createTempTextFile
+import jp.unaguna.massgit.testcommon.logging.captureLogs
 import jp.unaguna.massgit.testcommon.process.DummyProcessExecutor
+import jp.unaguna.massgit.testcommon.process.PreErrorProcessExecutor
 import jp.unaguna.massgit.testcommon.stdio.trapStdoutStderr
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -136,5 +139,78 @@ class GitProcessManagerGrepTest {
         // not contain summary in stderr
         assertNotContains(actualStderr, "Total")
         assertEquals(repos.size, processExecutor.executeCount)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        value = [
+            "0:0:0,3,0,0",
+            "1:1:1,0,3,0",
+            "2:2:2,0,0,3",
+            "0:1:2,1,1,1",
+            "0:1:128:1,1,2,1",
+        ]
+    )
+    fun test_summary_log(
+        exitCodesStr: String,
+        expectedMatched: Int,
+        expectedUnmatched: Int,
+        expectedFailed: Int,
+        @TempDir tempDir: Path,
+    ) {
+        val mainArgs = MainArgs.of(listOf("grep", "word"))
+        val conf = MainConfigurations(mainArgs.mainOptions)
+        val exitCodes = exitCodesStr.split(":").map { it.toInt() }
+        val repos = List(exitCodes.size) { index ->
+            Repo(dirname = "repo$index")
+        }
+        val processExecutor = DummyProcessExecutor(exitCodes)
+        val processManager = mainArgs.subCommand!!.gitProcessManager(
+            mainArgs,
+            conf,
+            processExecutor,
+        )
+
+        val logs = captureLogs(GrepSummaryPrinter::class.java) {
+            trapStdoutStderr {
+                processManager.run(repos, massgitBaseDir = tempDir)
+            }
+        }
+
+        assertEquals(
+            listOf(
+                "Matched repos: $expectedMatched, Unmatched repos: $expectedUnmatched, " +
+                    "Failed repos: $expectedFailed, Total repos: ${repos.size}",
+            ),
+            logs,
+        )
+    }
+
+    @Test
+    fun `test summary log when processes cannot start`(
+        @TempDir tempDir: Path,
+    ) {
+        val mainArgs = MainArgs.of(listOf("grep", "word"))
+        val conf = MainConfigurations(mainArgs.mainOptions)
+        val repos = List(2) { index ->
+            Repo(dirname = "repo$index")
+        }
+        val processExecutor = PreErrorProcessExecutor()
+        val processManager = mainArgs.subCommand!!.gitProcessManager(
+            mainArgs,
+            conf,
+            processExecutor,
+        )
+
+        val logs = captureLogs(GrepSummaryPrinter::class.java) {
+            trapStdoutStderr {
+                processManager.run(repos, massgitBaseDir = tempDir)
+            }
+        }
+
+        assertEquals(
+            listOf("Matched repos: 0, Unmatched repos: 0, Failed repos: 2, Total repos: 2"),
+            logs,
+        )
     }
 }
