@@ -172,9 +172,7 @@ class GitProcessManagerGrepTest {
         )
 
         val logs = captureLogs(GrepSummaryPrinter::class.java) {
-            trapStdoutStderr {
-                processManager.run(repos, massgitBaseDir = tempDir)
-            }
+            processManager.run(repos, massgitBaseDir = tempDir)
         }
 
         assertEquals(
@@ -203,6 +201,7 @@ class GitProcessManagerGrepTest {
         )
 
         val logs = captureLogs(GrepSummaryPrinter::class.java) {
+            // suppress error messages printed to stderr for each repository that cannot start a process
             trapStdoutStderr {
                 processManager.run(repos, massgitBaseDir = tempDir)
             }
