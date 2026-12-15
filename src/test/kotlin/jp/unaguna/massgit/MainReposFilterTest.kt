@@ -18,6 +18,13 @@ class MainReposFilterTest {
             "--marker,m2,repo1:repo3",
             "--marker,m1 and m2,repo1",
             "--marker,m1 or m2,repo1:repo2:repo3",
+            "-m,not m1,repo3:repo4",
+            "-m,m1 and not m2,repo2",
+            "-m,not (m1 or m2),repo4",
+            "-m,(m1 or m2) and not (m1 and m2),repo2:repo3",
+            // a marker which no repository has
+            "-m,m1 or m9,repo1:repo2",
+            "-m,not m9,repo1:repo2:repo3:repo4",
         ]
     )
     fun testSubCommand(optM: String, markerExpression: String, expectedReposStr: String) {
