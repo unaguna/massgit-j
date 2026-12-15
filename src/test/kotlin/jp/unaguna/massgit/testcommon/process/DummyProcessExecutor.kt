@@ -8,10 +8,22 @@ import java.io.OutputStream
 import java.nio.file.Path
 import kotlin.io.path.inputStream
 
+/**
+ * Mock of [ProcessExecutor] which doesn't run actual processes.
+ *
+ * @param exitCodes exit codes of each process in execution order. If exhausted, 0 is used.
+ * @param stdout files whose contents are used as stdout of each process in execution order.
+ * @param stderr files whose contents are used as stderr of each process in execution order.
+ * @param errorAt 0-based execution indices at which [execute] throws [DummyProcessStartException]
+ *   instead of returning a process, as if the process failed to start.
+ *   Even then, an element of [exitCodes], [stdout] and [stderr] is consumed
+ *   so that the n-th element of them always corresponds to the n-th execution.
+ */
 class DummyProcessExecutor(
     exitCodes: List<Int>,
     stdout: List<Path>? = null,
     stderr: List<Path>? = null,
+    private val errorAt: Set<Int> = emptySet(),
 ) : ProcessExecutor {
     val exitCodesStock = ArrayDeque(exitCodes)
     val stdoutStock = if (stdout != null) ArrayDeque(stdout) else null
@@ -27,8 +39,13 @@ class DummyProcessExecutor(
         val nextExitCode = exitCodesStock.removeFirstOrNull() ?: 0
         val nextStdout = stdoutStock?.removeFirstOrNull()
         val nextStderr = stderrStock?.removeFirstOrNull()
+        val executionIndex = executeCount
         executeCount += 1
         commandHistory.add(HistoryLine(command, workingDir))
+
+        if (executionIndex in errorAt) {
+            throw DummyProcessStartException(executionIndex)
+        }
 
         return DummyProcess(nextExitCode, stdout = nextStdout, stderr = nextStderr)
     }
@@ -83,3 +100,6 @@ class DummyProcessExecutor(
         }
     }
 }
+
+class DummyProcessStartException(executionIndex: Int) :
+    RuntimeException("mock to fail to start process at execution index $executionIndex")
