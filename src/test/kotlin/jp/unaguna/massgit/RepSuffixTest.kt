@@ -29,6 +29,7 @@ class RepSuffixTest {
             arguments(listOf("diff", "--name-only"), "/"),
             arguments(listOf("grep"), "/"),
             arguments(listOf("ls-files"), "/"),
+            arguments(listOf("--rep-suffix", "", "grep"), ""),
         )
     }
 }

@@ -59,7 +59,7 @@ interface Options<D : OptionDef> : Map<D, List<Option<D>>> {
                 }
 
                 val arg = argsBuffer.removeFirst()
-                if (arg.first() != '-') {
+                if (!arg.startsWith("-")) {
                     if (processingOption != null) {
                         processingOption.push(arg)
                     } else {

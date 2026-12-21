@@ -36,6 +36,19 @@ class OptionsTest {
     }
 
     @Test
+    fun `test empty string argument`() {
+        val args = listOf("--opt1", "--arg1", "", "--arg2", "value")
+        val (actualOptions, _) = Options.build(args, SampleOptionDefProvider)
+
+        val arg1List = actualOptions.of(SampleOptionDef.ARG1)
+        assertEquals(1, arg1List.size)
+        assertContentEquals(listOf(""), arg1List[0].args)
+        val arg2List = actualOptions.of(SampleOptionDef.ARG2)
+        assertEquals(1, arg2List.size)
+        assertContentEquals(listOf("value"), arg2List[0].args)
+    }
+
+    @Test
     fun `test ofOrdered()`() {
         val args = listOf("--opt1", "--arg1", "arg1-1", "--arg2", "arg2-1", "--arg1", "arg1-2", "--arg2", "arg2-2")
         val (actualOptions, _) = Options.build(args, SampleOptionDefProvider)
